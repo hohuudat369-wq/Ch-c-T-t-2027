@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chúc Mừng Năm Mới</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 15%, #5c1626, #1b0914 68%, #0b0612);
+      color: #fff7e6;
+      overflow: hidden;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .card {
+      position: relative;
+      z-index: 2;
+      max-width: 440px;
+      width: 100%;
+      padding: 32px 24px;
+      border-radius: 26px;
+      background: linear-gradient(160deg, rgba(255, 215, 130, 0.16), rgba(32, 10, 24, 0.72));
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 214, 128, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(255, 200, 90, 0.12);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(255, 204, 102, 0.18);
+      border: 1px solid rgba(255, 204, 102, 0.45);
+      color: #ffe08a;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: 1.32rem;
+      line-height: 1.55;
+      margin-bottom: 14px;
+      color: #fff3cf;
+      text-shadow: 0 2px 14px rgba(255, 180, 70, 0.35);
+    }
+    p {
+      font-size: 1.02rem;
+      line-height: 1.72;
+      color: rgba(255, 245, 224, 0.92);
+    }
+    .from {
+      margin-top: 20px;
+      font-size: 0.92rem;
+      color: #ffd98e;
+    }
+    .actions {
+      margin-top: 22px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 11px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 217, 130, 0.55);
+      background: linear-gradient(135deg, #ffd269, #ff8d4d);
+      color: #2b0912;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(255, 155, 70, 0.3);
+    }
+    button.ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff0c2;
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: none;
+    }
+    .lixi {
+      margin-top: 16px;
+      min-height: 24px;
+      font-size: 0.95rem;
+      color: #ffe89e;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fw"></canvas>
+  <div class="card">
+    <div class="badge">Happy New Year</div>
+    <h1>Pháo hoa nổ rồi, chúc năm mới của bạn mở ra nhẹ như gió, rực rỡ như nắng và trọn vẹn như ý.</h1>
+    <p>Năm cũ khép lại, chúc bạn một trang mới nhiều niềm vui, ít muộn phiền và toàn người tử tế đồng hành.</p>
+    <div class="from">— Gửi tụi mình</div>
+    <div class="actions">
+      <button onclick="onFireworkClick()">Bắn pháo hoa 🎆</button>
+      <button class="ghost" onclick="openLixi()">Mở bao lì xì 🧧</button>
+      <button class="ghost" id="soundBtn" onclick="toggleSound()">Âm thanh: Bật 🔊</button>
+    </div>
+    <div class="lixi" id="lixi"></div>
+  </div>
+
+  <script>
+    // --- Âm thanh tổng hợp (không cần file MP3 ngoài) ---
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playBoom() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const bufferSize = Math.floor(ctx.sampleRate * 0.35);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(520, now);
+      filter.frequency.exponentialRampToValueAtTime(90, now + 0.32);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+    }
+
+    function playChime() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const now = ctx.currentTime + i * 0.07;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      });
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("soundBtn");
+      btn.textContent = soundEnabled ? "Âm thanh: Bật 🔊" : "Âm thanh: Tắt 🔇";
+      if (soundEnabled) playChime();
+    }
+
+    // --- Pháo hoa Canvas ---
+    const canvas = document.getElementById("fw");
+    const ctx = canvas.getContext("2d");
+    let w, h, particles = [];
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const palette = ["#ffd166", "#ff6b6b", "#ff9f1c", "#ffe66d", "#ffcad4", "#72efdd"];
+    function spawnFirework(x, y, withSound = false) {
+      if (withSound) playBoom();
+      const count = 42;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.15;
+        const speed = 1.6 + Math.random() * 4.4;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          decay: 0.014 + Math.random() * 0.015,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          size: 2 + Math.random() * 2.5
+        });
+      }
+    }
+
+    function launchBurst(times = 3, withSound = false) {
+      for (let i = 0; i < times; i++) {
+        setTimeout(() => {
+          spawnFirework(
+            w * (0.15 + Math.random() * 0.7),
+            h * (0.14 + Math.random() * 0.38),
+            withSound && i % 2 === 0
+          );
+        }, i * 240);
+      }
+    }
+
+    function onFireworkClick() {
+      ensureAudio();
+      launchBurst(6, true);
+    }
+
+    function loop() {
+      ctx.fillStyle = "rgba(18, 6, 16, 0.22)";
+      ctx.fillRect(0, 0, w, h);
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045;
+        p.vx *= 0.985;
+        p.life -= p.decay;
+        ctx.globalAlpha = Math.max(p.life, 0);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(loop);
+    }
+    loop();
+    launchBurst(3, false);
+    setInterval(() => launchBurst(1, false), 2600);
+
+    // --- Gieo quẻ lì xì ---
+    const gifts = [
+      "🧧 Tài lộc: Năm nay làm gì cũng có quý nhân đỡ, tiền vào đều tay.",
+      "💰 Phát lộc: Ví dày lên âm thầm, kèo nào cũng thơm, chi tiêu vẫn dư dả.",
+      "🪙 Đại cát: Gặp đúng cơ hội, chốt đúng lúc, lộc rơi trúng đầu không kịp né.",
+      "💘 Tình duyên: Người thương tự tìm tới, tin nhắn rep nhanh, đi đâu cũng có người nhớ.",
+      "🌸 Đào hoa: Duyên lành gõ cửa, nói chuyện hợp cạ, người cũ lướt qua không đọng lại.",
+      "🥂 Gắn kết: Tình cảm êm đềm, hội bạn thân keo sơn, đi đâu cũng đủ mặt.",
+      "📚 Bứt phá: Học hành lên hương, deadline tự né, điểm số xanh mướt cả năm.",
+      "🌿 Bình an: Ngủ ngon không mộng mị, tâm sáng lòng nhẹ cả 365 ngày."
+    ];
+    let lastIndex = -1;
+    function openLixi() {
+      ensureAudio();
+      let idx = Math.floor(Math.random() * gifts.length);
+      if (idx === lastIndex) idx = (idx + 1) % gifts.length;
+      lastIndex = idx;
+      document.getElementById("lixi").textContent = gifts[idx];
+      playChime();
+      launchBurst(4, false);
+    }
+  </script>
+</body>
+</html>
